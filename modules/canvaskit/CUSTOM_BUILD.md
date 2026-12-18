@@ -26,7 +26,7 @@ The output contains `canvaskit.js`, `canvaskit.wasm`, the tracked `index.d.ts`, 
 
 ## Checks
 
-Run the native PathOps suite, including both round-cap regressions. `PathOpsRoundCapNearCoincidence` protects the exposed curve when two caps nearly coincide. `PathOpsCoincidentRoundCaps` checks three overlapping caps under two rotations. Check simplification and both union orders for visible arms, clear gaps and the other operand. A nonempty path alone can conceal a lost branch.
+Run the native PathOps suite, including the round-cap regressions. `PathOpsRoundCapNearCoincidence` protects the exposed curve when two caps nearly coincide. `PathOpsCoincidentRoundCaps` checks three overlapping caps under two rotations. `PathOpsSplitCapContacts` checks contacts where a split arc shares a junction with two neighbors. `PathOpsShortLineAtRoundCap` checks ink near a short stroke joined to another round cap and a crossbar. Check simplification and both union orders for visible arms, clear gaps and the other operand. A nonempty path alone can conceal a lost branch.
 
 Run the fast path/source/version refusal tests:
 
@@ -40,7 +40,7 @@ On an ARM macOS host, this SDK's x86_64 native Closure compiler may fail with an
 
 ## Explicit packaging
 
-With Node and an existing npm executable, `tools/package-custom-canvaskit.mjs` takes a build directory, the exact custom declaration file, a fresh external output directory and the absolute selected npm executable. It emits separately checksummed raw and ESM packages as `canvaskit` version 2.0.2, preserving JS/WASM/type bodies. The major identity reflects the immutable-Path API break; the upstream release remains separately identified as 0.42.0. The ESM wrapper and declaration entry adaptation are tested, not assumed from the previous SDK. Packaging does not install dependencies or publish anything. Run `tools/test_package_custom_canvaskit.mjs` through the selected npm's `exec -- node --test` command. Actual Node and browser loading against the rebuilt WASM remain separate qualification checks.
+With Node and an existing npm executable, `tools/package-custom-canvaskit.mjs` takes a build directory, the exact custom declaration file, a fresh external output directory and the absolute selected npm executable. It emits separately checksummed raw and ESM packages as `canvaskit` version 2.0.3, preserving JS/WASM/type bodies. The major identity reflects the immutable-Path API break; the upstream release remains separately identified as 0.42.0. The ESM wrapper and declaration entry adaptation are tested, not assumed from the previous SDK. Packaging does not install dependencies or publish anything. Run `tools/test_package_custom_canvaskit.mjs` through the selected npm's `exec -- node --test` command. Actual Node and browser loading against the rebuilt WASM remain separate qualification checks.
 
 The normalized package intentionally retains the exact tested `@webgpu/types` 0.1.64 declaration dependency from the preceding normalized package, rather than the official release package's 0.1.21. Strict declaration checks qualify the retained version; this is not a claim that 0.1.21 is incompatible. Normalization adds the ESM default-export wrapper and an identical `.d.mts` declaration entry while preserving native bodies.
 
