@@ -434,6 +434,34 @@ bool SkOpCoincidence::addEndMovedSpans(DEBUG_COIN_DECLARE_ONLY_PARAMS()) {
     return true;
 }
 
+// Two coincident conics can meet a third at adjacent T values for the same
+// junction. Interpolating two extra points can reverse the order of the links.
+// Pair the existing intersections before advancing either cursor.
+bool SkOpCoincidence::MatchConicPair(const SkOpSpanBase* a, const SkOpSpanBase* b,
+                                    bool* ambiguous) {
+    const SkOpPtT* x = a->ptT()->next();
+    const SkOpPtT* y = b->ptT()->next();
+    if (*ambiguous || x->segment() != y->segment() || !SkDPoint::RoughlyEqual(a->pt(), b->pt())) {
+        return false;
+    }
+    // Only trust simple, adjacent interior contacts on like-parameterized arcs.
+    // A differently split arc or an earlier unresolved contact in this run
+    // makes proximity alone unsafe, even after an insertion restarts the walk.
+    const SkOpSegment* third = x->segment();
+    bool match = a->simple() && b->simple() && !x->deleted() && !y->deleted()
+            && !x->alias() && !y->alias() && x->coincident() && y->coincident()
+            && !x->onEnd() && !y->onEnd()
+            && a->segment()->verb() == SkPath::kConic_Verb
+            && b->segment()->verb() == SkPath::kConic_Verb
+            && third->verb() == SkPath::kConic_Verb
+            && a->segment()->weight() == third->weight()
+            && b->segment()->weight() == third->weight()
+            && (x->span()->prev() == y->span() || y->span()->prev() == x->span())
+            && roughly_equal(x->fT, y->fT);
+    *ambiguous = !match;
+    return match;
+}
+
 /* Please keep this in sync with debugAddExpanded */
 // for each coincident pair, match the spans
 // if the spans don't match, add the missing pt to the segment and loop it in the opposite span
@@ -444,28 +472,31 @@ bool SkOpCoincidence::addExpanded(DEBUG_COIN_DECLARE_ONLY_PARAMS()) {
         return true;
     }
     do {
-        const SkOpPtT* startPtT = coin->coinPtTStart();
-        const SkOpPtT* oStartPtT = coin->oppPtTStart();
+        SkOpPtT* startPtT = coin->coinPtTStartWritable();
+        SkOpPtT* oStartPtT = coin->oppPtTStartWritable();
         double priorT = startPtT->fT;
         double oPriorT = oStartPtT->fT;
         FAIL_IF(!startPtT->contains(oStartPtT));
         SkOPASSERT(coin->coinPtTEnd()->contains(coin->oppPtTEnd()));
-        const SkOpSpanBase* start = startPtT->span();
-        const SkOpSpanBase* oStart = oStartPtT->span();
+        SkOpSpanBase* start = startPtT->span();
+        SkOpSpanBase* oStart = oStartPtT->span();
         const SkOpSpanBase* end = coin->coinPtTEnd()->span();
         const SkOpSpanBase* oEnd = coin->oppPtTEnd()->span();
         FAIL_IF(oEnd->deleted());
         FAIL_IF(!start->upCastable());
-        const SkOpSpanBase* test = start->upCast()->next();
+        SkOpSpanBase* test = start->upCast()->next();
         FAIL_IF(!coin->flipped() && !oStart->upCastable());
-        const SkOpSpanBase* oTest = coin->flipped() ? oStart->prev() : oStart->upCast()->next();
+        SkOpSpanBase* oTest = coin->flipped() ? oStart->prev() : oStart->upCast()->next();
         FAIL_IF(!oTest);
         SkOpSegment* seg = start->segment();
         SkOpSegment* oSeg = oStart->segment();
+        bool ambiguous = false;
         while (test != end || oTest != oEnd) {
             const SkOpPtT* containedOpp = test->ptT()->contains(oSeg);
             const SkOpPtT* containedThis = oTest->ptT()->contains(seg);
-            if (!containedOpp || !containedThis) {
+            if (!containedOpp && !containedThis && MatchConicPair(test, oTest, &ambiguous)) {
+                FAIL_IF(!test->addOpp(oTest));
+            } else if (!containedOpp || !containedThis) {
                 // choose the ends, or the first common pt-t list shared by both
                 double nextT, oNextT;
                 if (containedOpp) {

@@ -22,7 +22,7 @@ export function packageEngine(buildPath, typesPath, outputPath, npmPath) {
   if (!files.get('canvaskit.wasm').subarray(0, 4).equals(Buffer.from([0, 97, 115, 109]))) throw new Error('Invalid WASM input');
   if (!files.get('index.d.ts').toString().includes('getParagraphInfo')) throw new Error('Custom paragraph declarations are required');
   mkdirSync(output);
-  const manifest = { name: 'canvaskit', version: '2.0.1', source_files: Object.fromEntries([...files].map(([name, body]) => [name, { bytes: body.length, sha256: digest(body) }])), artifacts: {} };
+  const manifest = { name: 'canvaskit', version: '2.0.2', source_files: Object.fromEntries([...files].map(([name, body]) => [name, { bytes: body.length, sha256: digest(body) }])), artifacts: {} };
   for (const variant of ['original', 'node']) {
     const folder = resolve(output, variant); mkdirSync(folder);
     for (const [name, body] of files) writeFileSync(resolve(folder, name), body);

@@ -1612,10 +1612,13 @@ void SkOpCoincidence::debugAddExpanded(SkPathOpsDebug::GlitchLog* log) const {
         FAIL_IF_COIN(!oTest, coin);
         const SkOpSegment* seg = start->segment();
         const SkOpSegment* oSeg = oStart->segment();
+        bool ambiguous = false;
         while (test != end || oTest != oEnd) {
             const SkOpPtT* containedOpp = test->ptT()->contains(oSeg);
             const SkOpPtT* containedThis = oTest->ptT()->contains(seg);
-            if (!containedOpp || !containedThis) {
+            if (!containedOpp && !containedThis && MatchConicPair(test, oTest, &ambiguous)) {
+                test->debugAddOpp(log, oTest);
+            } else if (!containedOpp || !containedThis) {
                 // choose the ends, or the first common pt-t list shared by both
                 double nextT, oNextT;
                 if (containedOpp) {

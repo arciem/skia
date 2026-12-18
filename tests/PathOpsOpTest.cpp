@@ -5,6 +5,7 @@
  * found in the LICENSE file.
  */
 
+#include "include/core/SkMatrix.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkPath.h"
 #include "include/core/SkPathBuilder.h"
@@ -12584,4 +12585,41 @@ DEF_TEST(PathOpsRoundCapNearCoincidence, reporter) {
             REPORTER_ASSERT(reporter, result && result->contains(40, -25) == !other.isEmpty());
         }
     }
+}
+
+DEF_TEST(PathOpsCoincidentRoundCaps, reporter) {
+    // Three caps share a center, with different conic breaks along the same circle.
+    SkPathBuilder lines;
+    for (float y : {-4.f, 0.f, 4.f}) {
+        lines.moveTo(-1, 0).lineTo(-9, y);
+    }
+    SkPaint paint;
+    paint.setStyle(SkPaint::kStroke_Style);
+    paint.setStrokeCap(SkPaint::kRound_Cap);
+    paint.setStrokeWidth(2);
+    const SkPath ink = skpathutils::FillPathWithPaint(lines.detach(), paint);
+    const SkPath rect = SkPath::Rect(SkRect::MakeLTRB(10, -0.5f, 27, 1.5f));
+    auto check = [&](const auto& result, bool united) {
+        REPORTER_ASSERT(reporter, result.has_value());
+        if (result) {
+            REPORTER_ASSERT(reporter, result->contains(34, 0.48f));
+            REPORTER_ASSERT(reporter, result->contains(26, -3.63f));
+            REPORTER_ASSERT(reporter, result->contains(30, 0.42f));
+            REPORTER_ASSERT(reporter, result->contains(26, 4.37f));
+            REPORTER_ASSERT(reporter, !result->contains(26, 2.4f));
+            REPORTER_ASSERT(reporter, result->contains(15, 0) == united);
+        }
+    };
+    auto test = [&](float c, float s, float y) {
+        SkPathBuilder caps(ink);
+        caps.transform(SkMatrix::MakeAll(c, -s, 35, s, c, y, 0, 0, 1));
+        const SkPath stroke = caps.detach();
+        check(Simplify(stroke), false);
+        check(Op(stroke, rect, kUnion_SkPathOp), true);
+        check(Op(rect, stroke, kUnion_SkPathOp), true);
+    };
+    // A crossed match used to exhaust coincidence resolution. The nearby rotation
+    // guards against merging distinct spans and silently dropping a branch.
+    test(0.9998999834060669f, 0.0141414450481534f, 0.495f);
+    test(0.9999020099639893f, 0.013999485410749912f, 0.49003f);
 }

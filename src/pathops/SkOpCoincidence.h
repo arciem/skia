@@ -249,6 +249,7 @@ private:
             const_cast<SkOpPtT*>(oppPtTStart), const_cast<SkOpPtT*>(oppPtTEnd));
     }
 
+    static bool MatchConicPair(const SkOpSpanBase* a, const SkOpSpanBase* b, bool* ambiguous);
     bool addEndMovedSpans(const SkOpSpan* base, const SkOpSpanBase* testSpan);
     bool addEndMovedSpans(const SkOpPtT* ptT);
 
