@@ -5,9 +5,11 @@
  * found in the LICENSE file.
  */
 
+#include "include/core/SkPaint.h"
 #include "include/core/SkPath.h"
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkPathTypes.h"
+#include "include/core/SkPathUtils.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkScalar.h"
@@ -12560,3 +12562,26 @@ DEF_TEST(PathOpsRepOp, reporter) {
     RunTestSet(reporter, repTests, std::size(repTests), nullptr, nullptr, nullptr, false);
 }
 
+DEF_TEST(PathOpsRoundCapNearCoincidence, reporter) {
+    SkPaint paint;
+    paint.setStyle(SkPaint::kStroke_Style);
+    paint.setStrokeCap(SkPaint::kRound_Cap);
+    paint.setStrokeWidth(2);
+    // Two round caps share a center but have slightly different tangents.
+    // The exposed quadratic must not be classified as an interior edge.
+    const SkPoint start = {28.285f, -19.955f};
+    const SkPoint joint = {37.2719345f, -25.3993206f};
+    SkPathBuilder path;
+    path.moveTo(start).quadTo({32.7516785f, -22.7213974f}, joint);
+    path.moveTo(joint).lineTo(38.1382713f, -25.8991089f);
+    const SkPath stroke = skpathutils::FillPathWithPaint(path.detach(), paint);
+    REPORTER_ASSERT(reporter, stroke.contains(start.x(), start.y()));
+    const SkPath rect = SkPath::Rect(SkRect::MakeLTRB(37, -28, 41, -23));
+    for (const auto& other : {SkPath(), rect}) {
+        for (const auto& result : {Op(stroke, other, kUnion_SkPathOp),
+                                   Op(other, stroke, kUnion_SkPathOp)}) {
+            REPORTER_ASSERT(reporter, result && result->contains(start.x(), start.y()));
+            REPORTER_ASSERT(reporter, result && result->contains(40, -25) == !other.isEmpty());
+        }
+    }
+}

@@ -15,6 +15,8 @@ BASELINE = "e2def78fa232884d4aedcf3ad92d4a0dd673b898"
 CUSTOM_BASELINE = "a16179cc946b488a4afa5009d4b6483c92db852f"
 SDK_VERSION = "4.0.7"
 WORKFLOW_FILES = {
+    "src/pathops/SkOpAngle.cpp",
+    "tests/PathOpsOpTest.cpp",
     "tools/build-custom-canvaskit.py",
     "tools/test_build_custom_canvaskit.py",
     "modules/canvaskit/CUSTOM_BUILD.md",

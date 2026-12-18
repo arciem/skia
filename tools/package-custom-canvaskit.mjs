@@ -22,11 +22,11 @@ export function packageEngine(buildPath, typesPath, outputPath, npmPath) {
   if (!files.get('canvaskit.wasm').subarray(0, 4).equals(Buffer.from([0, 97, 115, 109]))) throw new Error('Invalid WASM input');
   if (!files.get('index.d.ts').toString().includes('getParagraphInfo')) throw new Error('Custom paragraph declarations are required');
   mkdirSync(output);
-  const manifest = { name: 'canvaskit', version: '2.0.0', source_files: Object.fromEntries([...files].map(([name, body]) => [name, { bytes: body.length, sha256: digest(body) }])), artifacts: {} };
+  const manifest = { name: 'canvaskit', version: '2.0.1', source_files: Object.fromEntries([...files].map(([name, body]) => [name, { bytes: body.length, sha256: digest(body) }])), artifacts: {} };
   for (const variant of ['original', 'node']) {
     const folder = resolve(output, variant); mkdirSync(folder);
     for (const [name, body] of files) writeFileSync(resolve(folder, name), body);
-    const pkg = { name: 'canvaskit', version: '2.0.0', main: './canvaskit.js', types: './index.d.ts', files: [...files.keys()], dependencies: { '@webgpu/types': '0.1.64' } };
+    const pkg = { name: manifest.name, version: manifest.version, main: './canvaskit.js', types: './index.d.ts', files: [...files.keys()], dependencies: { '@webgpu/types': '0.1.64' } };
     if (variant === 'node') {
       writeFileSync(resolve(folder, 'index.d.mts'), files.get('index.d.ts'));
       writeFileSync(resolve(folder, 'wrapper.mjs'), 'import CanvasKitInit from "./canvaskit.js";\nexport default async function init(options) {\n  if (typeof CanvasKitInit !== "function") throw new Error("Failed to load CanvasKit: Module is not a function.");\n  return CanvasKitInit(options);\n}\n');

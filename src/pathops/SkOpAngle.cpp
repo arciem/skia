@@ -638,10 +638,20 @@ bool SkOpAngle::endsIntersect(SkOpAngle* rh) {
         const SkDCurve& curve = sIndex ? rh->fPart.fCurve : this->fPart.fCurve;
         const SkOpSegment& segment = sIndex ? *rh->segment() : *this->segment();
         double tStart = sIndex ? rh->fStart->t() : fStart->t();
-        SkDVector mid = segment.dPtAtT(tStart + (sCeptT - tStart) / 2) - curve[0];
-        double septDir = mid.crossCheck(sCept);
+        const SkDPoint mid = segment.dPtAtT(tStart + (sCeptT - tStart) / 2);
+        double septDir = (mid - curve[0]).crossCheck(sCept);
         if (!septDir) {
             return checkParallel(rh);
+        }
+        // after() aligns the starts of nearly coincident curves. For a short
+        // ray that shift can reverse the side of the chord containing the
+        // midpoint. Don't infer angular order from an unstable side test.
+        const SkDPoint& origin = sIndex ? rh->fOriginalCurvePart[0] : fOriginalCurvePart[0];
+        if (origin != curve[0]) {
+            double originalDir = (mid - origin).crossCheck(segment.dPtAtT(sCeptT) - origin);
+            if (!originalDir || (originalDir < 0) != (septDir < 0)) {
+                return checkParallel(rh);
+            }
         }
         return sRayLonger ^ (sIndex == 0) ^ (septDir < 0);
     } else {

@@ -42,7 +42,7 @@ test('raw and normalized packages preserve bodies and execute the ESM wrapper', 
   const f = fixture();
   try {
     const result = packageEngine(f.input, f.types, f.output, npm);
-    assert.equal(result.version, '2.0.0');
+    assert.equal(result.version, '2.0.1');
     assert.deepEqual(readFileSync(resolve(f.output, 'node/index.d.mts')), readFileSync(f.types));
     for (const variant of ['original', 'node']) {
       for (const name of ['canvaskit.js', 'canvaskit.wasm']) assert.deepEqual(readFileSync(resolve(f.output, variant, name)), readFileSync(resolve(f.input, name)));
