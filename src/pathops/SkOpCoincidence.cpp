@@ -445,8 +445,7 @@ bool SkOpCoincidence::MatchConicPair(const SkOpSpanBase* a, const SkOpSpanBase* 
         return false;
     }
     // Only trust simple, adjacent interior contacts on like-parameterized arcs.
-    // A differently split arc or an earlier unresolved contact in this run
-    // makes proximity alone unsafe, even after an insertion restarts the walk.
+    // Retain earlier ambiguity even after an insertion restarts the walk.
     const SkOpSegment* third = x->segment();
     bool match = a->simple() && b->simple() && !x->deleted() && !y->deleted()
             && !x->alias() && !y->alias() && x->coincident() && y->coincident()
@@ -454,10 +453,16 @@ bool SkOpCoincidence::MatchConicPair(const SkOpSpanBase* a, const SkOpSpanBase* 
             && a->segment()->verb() == SkPath::kConic_Verb
             && b->segment()->verb() == SkPath::kConic_Verb
             && third->verb() == SkPath::kConic_Verb
-            && a->segment()->weight() == third->weight()
-            && b->segment()->weight() == third->weight()
+            && a->segment()->weight() == b->segment()->weight()
             && (x->span()->prev() == y->span() || y->span()->prev() == x->span())
             && roughly_equal(x->fT, y->fT);
+    if (match && a->segment()->weight() != third->weight()) {
+        // A third arc with a different split needs more than close T values.
+        // All three walks must have just passed the same intersection.
+        const SkOpSpan* prior = (x->fT < y->fT ? x : y)->span()->prev();
+        match = prior && a->prev() && b->prev()
+                && prior->contains(a->prev()) && prior->contains(b->prev());
+    }
     *ambiguous = !match;
     return match;
 }

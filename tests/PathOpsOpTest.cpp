@@ -12623,3 +12623,45 @@ DEF_TEST(PathOpsCoincidentRoundCaps, reporter) {
     test(0.9998999834060669f, 0.0141414450481534f, 0.495f);
     test(0.9999020099639893f, 0.013999485410749912f, 0.49003f);
 }
+
+DEF_TEST(PathOpsSplitCapContacts, reporter) {
+    auto stroke = [](float joint, float branch, const SkMatrix& matrix) {
+        SkPathBuilder lines;
+        for (float y : {-4.f, 0.f, 4.f}) {
+            lines.moveTo(joint, 0).lineTo(branch, y);
+        }
+        SkPaint paint;
+        paint.setStyle(SkPaint::kStroke_Style);
+        paint.setStrokeCap(SkPaint::kRound_Cap);
+        paint.setStrokeWidth(2);
+        SkPathBuilder caps(skpathutils::FillPathWithPaint(lines.detach(), paint));
+        caps.transform(matrix);
+        return caps.detach();
+    };
+
+    // Two arcs touch a shorter third arc next to the same three-way junction.
+    constexpr float c = 0.999882161617279f, s = 0.01535030547529459f;
+    const SkPath fork = stroke(-9, -1, SkMatrix::MakeAll(c, -s, 35.5f, s, c, 0.545f, 0, 0, 1));
+    const SkPath rect = SkPath::Rect(SkRect::MakeLTRB(8, -0.5f, 27, 1.5f));
+    auto check = [&](const auto& result, bool united) {
+        REPORTER_ASSERT(reporter, result.has_value());
+        if (result) {
+            REPORTER_ASSERT(reporter, result->contains(12, 0) == united);
+            REPORTER_ASSERT(reporter, result->contains(26.5f, 0.4f));
+            REPORTER_ASSERT(reporter, result->contains(33, -2.7f));
+            REPORTER_ASSERT(reporter, result->contains(33, 0.5f));
+            REPORTER_ASSERT(reporter, result->contains(33, 3.78f));
+            REPORTER_ASSERT(reporter, !result->contains(33, -1.1f));
+            REPORTER_ASSERT(reporter, !result->contains(33, 2.1f));
+        }
+    };
+    check(Simplify(fork), false);
+    check(Op(fork, rect, kUnion_SkPathOp), true);
+    check(Op(rect, fork, kUnion_SkPathOp), true);
+
+    // Without a shared preceding junction a nearby contact can cost a branch.
+    constexpr float u = 0.9999327659606934f, v = 0.011595414951443672f;
+    const SkPath fan = stroke(-1, -9, SkMatrix::MakeAll(u, -v, 56.76f, v, u, 0.6582f, 0, 0, 1));
+    const auto outline = Simplify(fan);
+    REPORTER_ASSERT(reporter, outline && outline->contains(49.65f, 4.6f));
+}
