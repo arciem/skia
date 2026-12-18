@@ -224,6 +224,19 @@ protected:
             if (conicT < 0) {
                 continue;
             }
+            // A short line already joined to a conic endpoint can also project
+            // its far end near the arc. A loose proximity hit there makes a
+            // spurious second junction. Use the bounds tolerance for the pair.
+            const SkDPoint& other = (*fLine)[!lIndex];
+            const SkDPoint& pt = (*fLine)[lIndex];
+            const double scale = std::max(std::abs(other.fX), std::abs(other.fY));
+            auto touches = [scale](const SkDPoint& a, const SkDPoint& b) {
+                return AlmostBequalUlps(scale, scale + a.distance(b));
+            };
+            if ((touches(fConic[0], other) || touches(fConic[2], other))
+                    && !touches(fConic.ptAtT(conicT), pt)) {
+                continue;
+            }
             fIntersections->insert(conicT, lineT, (*fLine)[lIndex]);
         }
     }

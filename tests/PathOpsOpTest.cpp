@@ -12665,3 +12665,36 @@ DEF_TEST(PathOpsSplitCapContacts, reporter) {
     const auto outline = Simplify(fan);
     REPORTER_ASSERT(reporter, outline && outline->contains(49.65f, 4.6f));
 }
+
+DEF_TEST(PathOpsShortLineAtRoundCap, reporter) {
+    // Each short side meets the next stroke's cap at a common point. At this
+    // translation the projection of its other end is close in X but off in Y.
+    SkPaint paint;
+    paint.setStyle(SkPaint::kStroke_Style);
+    paint.setStrokeCap(SkPaint::kRound_Cap);
+    paint.setStrokeWidth(2);
+    SkPathBuilder lines;
+    lines.moveTo(130.460007f, 0.443138659f).lineTo(130.479996f, 0.443206549f);
+    lines.moveTo(130.479996f, 0.443206549f).lineTo(131.480011f, 0.446603298f);
+    const SkPath strokes = skpathutils::FillPathWithPaint(lines.detach(), paint);
+
+    SkPathBuilder crossbar;
+    crossbar.moveTo(-1, -4).lineTo(-1, 4);
+    SkPathBuilder end(skpathutils::FillPathWithPaint(crossbar.detach(), paint));
+    constexpr float c = 0.999994218f, s = 0.00339669874f;
+    end.transform(SkMatrix::MakeAll(c, -s, 132.48f, s, c, 0.45f, 0, 0, 1));
+    const SkPath bar = end.detach();
+
+    auto check = [&](const auto& path, bool joined) {
+        REPORTER_ASSERT(reporter, path.has_value());
+        if (path) {
+            REPORTER_ASSERT(reporter, path->contains(129.7f, 0.45f));
+            REPORTER_ASSERT(reporter, path->contains(131.5f, 0.45f));
+            REPORTER_ASSERT(reporter, path->contains(131.5f, 4) == joined);
+            REPORTER_ASSERT(reporter, !path->contains(129.7f, 4));
+        }
+    };
+    check(Simplify(strokes), false);
+    check(Op(strokes, bar, kUnion_SkPathOp), true);
+    check(Op(bar, strokes, kUnion_SkPathOp), true);
+}

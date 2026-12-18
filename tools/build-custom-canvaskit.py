@@ -15,6 +15,7 @@ BASELINE = "e2def78fa232884d4aedcf3ad92d4a0dd673b898"
 CUSTOM_BASELINE = "a16179cc946b488a4afa5009d4b6483c92db852f"
 SDK_VERSION = "4.0.7"
 WORKFLOW_FILES = {
+    "src/pathops/SkDConicLineIntersection.cpp",
     "src/pathops/SkOpAngle.cpp",
     "src/pathops/SkOpCoincidence.cpp",
     "src/pathops/SkOpCoincidence.h",
