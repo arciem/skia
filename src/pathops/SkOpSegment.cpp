@@ -290,6 +290,11 @@ SkOpPtT* SkOpSegment::addT(double t) {
 }
 
 void SkOpSegment::calcAngles() {
+    // mergeMatches deletes both ends when a segment collapses to one junction.
+    // Its spans can retain winding values but must contribute no angles there.
+    if (fHead.deleted() && fTail.deleted()) {
+        return;
+    }
     bool activePrior = !fHead.isCanceled();
     if (activePrior && !fHead.simple()) {
         addStartSpan();

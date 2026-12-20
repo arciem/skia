@@ -12698,3 +12698,27 @@ DEF_TEST(PathOpsShortLineAtRoundCap, reporter) {
     check(Op(strokes, bar, kUnion_SkPathOp), true);
     check(Op(bar, strokes, kUnion_SkPathOp), true);
 }
+
+DEF_TEST(PathOpsCollapsedClosingSegment, reporter) {
+    // Reduced from a stroked contour. The short closing line doubles back
+    // between the last quadratic and the first line at a shared junction.
+    SkPathBuilder builder;
+    builder.moveTo(189.852173f, -226.591431f)
+            .lineTo(168.823303f, -205.95253f)
+            .quadTo(12.0981474f, -2.02803516f, -13.8600101f, 13.4449358f)
+            .quadTo(-191.868484f, 119.557297f, -201.110077f, 134.226028f)
+            .quadTo(5.5083847f, -9.74180412f, 21.5285645f, -28.9805279f)
+            .lineTo(182.847946f, -233.728714f)
+            .quadTo(342.062653f, -393.573456f, 343.558472f, -392.14093f)
+            .quadTo(224.392456f, -260.485718f, 189.851944f, -226.591202f)
+            .close();
+    const SkPath outline = builder.detach();
+    REPORTER_ASSERT(reporter, outline.contains(300, -350));
+    REPORTER_ASSERT(reporter, !outline.contains(0, -19));
+
+    // A spurious winding change drops the upper curve, then a closing
+    // chord fills the empty area inside the bend.
+    const auto joined = Op(outline, outline, kUnion_SkPathOp);
+    REPORTER_ASSERT(reporter, joined && joined->contains(300, -350));
+    REPORTER_ASSERT(reporter, joined && !joined->contains(0, -19));
+}

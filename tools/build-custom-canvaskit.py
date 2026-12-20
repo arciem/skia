@@ -19,6 +19,7 @@ WORKFLOW_FILES = {
     "src/pathops/SkOpAngle.cpp",
     "src/pathops/SkOpCoincidence.cpp",
     "src/pathops/SkOpCoincidence.h",
+    "src/pathops/SkOpSegment.cpp",
     "src/pathops/SkPathOpsDebug.cpp",
     "tests/PathOpsOpTest.cpp",
     "tools/build-custom-canvaskit.py",
